@@ -2,7 +2,9 @@
 // #######################################################
 // 1. INÍCIO DA SESSÃO E INCLUSÕES
 // Deve ser a primeira coisa a ser executada.
-// session_start();
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 require_once 'config.php';
 // #######################################################
 
@@ -115,12 +117,12 @@ if (isset($_SESSION['mensagem_historico'])) {
                     
                     // Se houver parâmetros, bind nos tipos e nos parâmetros
                     if (!empty($params)) {
-                         // Usamos call_user_func_array pois o número de parâmetros é dinâmico
-                         // O operador ... (splat) em PHP 5.6+ faz o mesmo de forma mais limpa, mas essa é uma alternativa compatível
-                         if (version_compare(PHP_VERSION, '5.6.0', '>=')) {
-                            $stmt->bind_param($tipos, ...$params);
-                         } else {
-                            // Método antigo para compatibilidade máxima (embora PHP < 7.4 seja obsoleto)
+                        
+                        // Método moderno com operador splat
+                        if (version_compare(PHP_VERSION, '5.6.0', '>=')) {
+                           $stmt->bind_param($tipos, ...$params);
+                        } else {
+                            // Método antigo para compatibilidade máxima 
                             $bind_names[] = $tipos;
                             for ($i=0; $i<count($params);$i++) {
                                 $bind_name = 'bind' . $i;
@@ -128,7 +130,7 @@ if (isset($_SESSION['mensagem_historico'])) {
                                 $bind_names[] = &$$bind_name;
                             }
                             call_user_func_array(array($stmt, 'bind_param'), $bind_names);
-                         }
+                        }
                     }
 
                     $stmt->execute();
@@ -214,6 +216,9 @@ if (isset($_SESSION['mensagem_historico'])) {
                 modalBodyInput.textContent = vendaId;
 
                 const linkCancelar = modalCancelarVenda.querySelector('#linkCancelarVenda');
+                
+                // CORREÇÃO FINAL: Aponta diretamente para o arquivo PHP de processamento,
+                // usando o nome exato do arquivo que está no seu diretório raiz.
                 linkCancelar.href = `processar_cancelamento.php?id=${vendaId}`; 
             });
         }

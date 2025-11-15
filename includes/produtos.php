@@ -3,6 +3,20 @@ require_once 'config.php';
 
 // Certifique-se de que a conexão ($conexao) está disponível a partir de 'config.php'
 // E que os campos 'estoque_minimo' e 'estoque_maximo' existem no banco de dados.
+
+// 1. LÓGICA DE FILTRO (PHP)
+$termo_pesquisa = '';
+$where_sql = '';
+
+// Verifica se a pesquisa foi submetida
+if (isset($_GET['pesquisa']) && !empty($_GET['pesquisa'])) {
+    // Limpa o termo de pesquisa para evitar injeção SQL
+    $termo_pesquisa = $conexao->real_escape_string($_GET['pesquisa']);
+    
+    // Constrói a cláusula WHERE para procurar no Nome ou na Marca
+    $where_sql = " WHERE nome LIKE '%$termo_pesquisa%' OR marca LIKE '%$termo_pesquisa%'";
+}
+
 ?>
 
 <style>
@@ -17,6 +31,14 @@ require_once 'config.php';
 .alerta-maximo {
     background-color: #e6f3ff; /* Azul Suave - Estoque acima do máximo (Capital parado) */
 }
+/* Estilos para o formulário de filtro */
+.filtro-produtos-container {
+    background-color: #f8f9fa; /* Fundo levemente cinza */
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    border: 1px solid #dee2e6;
+}
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -27,6 +49,27 @@ require_once 'config.php';
     </div>
 </div>
 
+<div class="filtro-produtos-container">
+    <form action="" method="get" class="row g-3 align-items-end">
+        <input type="hidden" name="pagina" value="produtos"> 
+        
+        <div class="col-md-5">
+            <label for="inputPesquisa" class="form-label visually-hidden">Nome ou Marca</label>
+            <input type="text" class="form-control" id="inputPesquisa" name="pesquisa" 
+                   placeholder="Nome ou Marca do Produto" value="<?php echo htmlspecialchars($termo_pesquisa); ?>">
+        </div>
+        
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+        </div>
+        
+        <?php if (!empty($termo_pesquisa)): ?>
+            <div class="col-auto">
+                <a href="?pagina=produtos" class="btn btn-warning">Limpar</a>
+            </div>
+        <?php endif; ?>
+    </form>
+</div>
 <div class="p-3 rounded" style="background-color: #f2f2f2;">
     <div class="table-responsive">
         <table class="table table-bordered table-hover table-sm">
@@ -48,8 +91,9 @@ require_once 'config.php';
             </thead>
             <tbody>
                 <?php
-                // 2. CONSULTA SQL: Incluindo 'estoque_minimo' e 'estoque_maximo'
-                $sql = "SELECT id_produto, nome, quantidade, estoque_minimo, estoque_maximo, marca, valor_venda, descricao, capacidade_peso, tipo_embalagem, material FROM produtos";
+                // 2. CONSULTA SQL: Adiciona a cláusula WHERE do filtro
+                $sql = "SELECT id_produto, nome, quantidade, estoque_minimo, estoque_maximo, marca, valor_venda, descricao, capacidade_peso, tipo_embalagem, material 
+                        FROM produtos" . $where_sql . " ORDER BY nome ASC";
                 
                 // Assumindo que $conexao é a sua conexão mysqli
                 $res = $conexao->query($sql);
@@ -57,7 +101,7 @@ require_once 'config.php';
                 if ($res->num_rows > 0) {
                     while ($linha = $res->fetch_assoc()) {
                         
-                        // 3. LÓGICA DO ALERTA (PHP)
+                        // 3. LÓGICA DO ALERTA (PHP) - MANTIDA
                         $classe_alerta = '';
                         // Garante que os valores são tratados como inteiros para comparação numérica
                         $quantidade_atual = (int)$linha['quantidade'];
@@ -77,39 +121,40 @@ require_once 'config.php';
                              $classe_alerta = 'alerta-maximo'; // Ativa o azul suave
                         }
                         
-                        // 4. EXIBIÇÃO DA LINHA COM A CLASSE DE ALERTA
+                        // 4. EXIBIÇÃO DA LINHA COM A CLASSE DE ALERTA - MANTIDA
                         echo "<tr class='{$classe_alerta}'>
-                                <td>{$linha['id_produto']}</td>
-                                <td>{$linha['nome']}</td>
-                                <td>{$linha['quantidade']}</td>
-                                <td>{$linha['estoque_minimo']}</td>
-                                <td>{$linha['estoque_maximo']}</td>
-                                <td>{$linha['marca']}</td>
-                                <td>R$ " . number_format($linha['valor_venda'], 2, ',', '.') . "</td>
-                                <td>{$linha['capacidade_peso']}</td> 
-                                <td>{$linha['tipo_embalagem']}</td>
-                                <td>{$linha['material']}</td>
-                                <td>{$linha['descricao']}</td>
-                                <td class='text-center'>
-                                    <div class='btn-group' role='group'>
-                                        <a href='?pagina=editar_produto&id_produto={$linha['id_produto']}' 
-                                            class='btn btn-sm btn-outline-primary me-1' 
-                                            title='Editar Produto'>
-                                            <img src='Imagens/editar.png' alt='Editar' style='width: 16px; height: 16px;'>
-                                        </a>
-                                        <button type='button' 
-                                                class='btn btn-sm btn-outline-danger' 
-                                                onclick='confirmarExclusao({$linha['id_produto']})'
-                                                title='Excluir Produto'>
-                                            <img src='Imagens/excluir.png' alt='Excluir' style='width: 16px; height: 16px;'>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>";
+                                 <td>{$linha['id_produto']}</td>
+                                 <td>{$linha['nome']}</td>
+                                 <td>{$linha['quantidade']}</td>
+                                 <td>{$linha['estoque_minimo']}</td>
+                                 <td>{$linha['estoque_maximo']}</td>
+                                 <td>{$linha['marca']}</td>
+                                 <td>R$ " . number_format($linha['valor_venda'], 2, ',', '.') . "</td>
+                                 <td>{$linha['capacidade_peso']}</td> 
+                                 <td>{$linha['tipo_embalagem']}</td>
+                                 <td>{$linha['material']}</td>
+                                 <td>{$linha['descricao']}</td>
+                                 <td class='text-center'>
+                                     <div class='btn-group' role='group'>
+                                         <a href='?pagina=editar_produto&id_produto={$linha['id_produto']}' 
+                                             class='btn btn-sm btn-outline-primary me-1' 
+                                             title='Editar Produto'>
+                                             <img src='Imagens/editar.png' alt='Editar' style='width: 16px; height: 16px;'>
+                                         </a>
+                                         <button type='button' 
+                                                 class='btn btn-sm btn-outline-danger' 
+                                                 onclick='confirmarExclusao({$linha['id_produto']})'
+                                                 title='Excluir Produto'>
+                                             <img src='Imagens/excluir.png' alt='Excluir' style='width: 16px; height: 16px;'>
+                                         </button>
+                                     </div>
+                                 </td>
+                             </tr>";
                     }
                 } else {
                     // Colspan ajustado para 12 colunas
-                    echo "<tr><td colspan='12' class='text-center'>Nenhum produto encontrado.</td></tr>";
+                    $mensagem = !empty($termo_pesquisa) ? "Nenhum produto encontrado com o termo **'{$termo_pesquisa}'**." : "Nenhum produto encontrado.";
+                    echo "<tr><td colspan='12' class='text-center'>{$mensagem}</td></tr>";
                 }
                 ?>
             </tbody>

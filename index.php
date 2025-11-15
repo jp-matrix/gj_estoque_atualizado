@@ -71,7 +71,7 @@ $pagina = isset($_GET['pagina']) ? $_GET['pagina'] : 'avisos';
     </div>
 
     <div class="nav-bar">
-        <a href="?pagina=avisos" class="<?= $pagina == 'avisos' ? 'active' : '' ?>">Avisos</a>
+        <a href="?pagina=avisos" class="<?= $pagina == 'avisos' ? 'active' : '' ?>">Avisos Gerais</a>
         <a href="?pagina=produtos" class="<?= $pagina == 'produtos' ? 'active' : '' ?>">Produtos</a>
         <a href="?pagina=estoque" class="<?= $pagina == 'estoque' ? 'active' : '' ?>">Estoque</a>
         <a href="?pagina=historico" class="<?= $pagina == 'historico' ? 'active' : '' ?>">Histórico</a>
